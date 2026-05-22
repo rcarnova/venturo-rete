@@ -1,0 +1,35 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  background-color: #0A0E1A;
+  color: #E0E8F5;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+.scrollbar-venturo::-webkit-scrollbar { width: 6px; }
+.scrollbar-venturo::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-venturo::-webkit-scrollbar-thumb { background: #1F2A40; border-radius: 3px; }
+.scrollbar-venturo::-webkit-scrollbar-thumb:hover { background: #2A3A55; }
+
+.star-hot {
+  transition: transform 200ms ease, filter 200ms ease;
+}
+.star-hot:hover {
+  transform: scale(1.4);
+  cursor: pointer;
+}
+
+.panel-slide-in {
+  animation: slideIn 220ms ease-out;
+}
+@keyframes slideIn {
+  from { transform: translateX(20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
