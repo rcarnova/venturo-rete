@@ -62,7 +62,20 @@ export default function Star({ contact, isSelected, isDimmed, onSelect }: StarPr
           strokeWidth={1.5}
         />
       )}
-      <title>{`${contact.nome}${contact.azienda ? " · " + contact.azienda : ""}`}</title>
+      <text
+        className="star-label"
+        x={contact.x}
+        y={contact.y - contact.radius - 7}
+        textAnchor="middle"
+        fontFamily="IBM Plex Mono, monospace"
+        fontSize={10}
+        fill="#E0E8F5"
+        stroke="#0A0E1A"
+        strokeWidth={3}
+        paintOrder="stroke"
+      >
+        {contact.nome}
+      </text>
     </g>
   );
 }

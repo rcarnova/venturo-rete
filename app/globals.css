@@ -28,6 +28,15 @@ html, body {
   cursor: pointer;
 }
 
+.star-label {
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+.star-hot:hover .star-label {
+  opacity: 1;
+}
+
 .panel-slide-in {
   animation: slideIn 220ms ease-out;
 }
