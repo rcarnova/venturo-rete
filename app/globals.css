@@ -20,6 +20,8 @@ html, body {
 
 .star-hot {
   transition: transform 200ms ease, filter 200ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .star-hot:hover {
   transform: scale(1.4);
