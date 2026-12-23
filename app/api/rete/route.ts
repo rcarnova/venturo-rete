@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { raccontoAttivo } from "@/lib/racconto";
 import { aggiornaScheda, leggiModifiche, leggiSchede } from "@/lib/rete";
 
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ function errore(error: any) {
 
 export async function GET() {
   try {
-    return NextResponse.json({ schede: await leggiSchede() });
+    return NextResponse.json({ schede: await leggiSchede(), racconto: raccontoAttivo() });
   } catch (error) {
     return errore(error);
   }

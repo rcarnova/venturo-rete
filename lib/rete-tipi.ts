@@ -6,6 +6,7 @@ export type Firma = (typeof FIRME)[number];
 /** Un frammento di testo su Notion arriva a 2000 caratteri, data e firma comprese. */
 export const MAX_NOTA = 1900;
 export const MAX_PASSO = 1900;
+export const MAX_RACCONTO = 6000;
 
 export const STATI = [
   "Da qualificare",
@@ -47,4 +48,16 @@ export interface Modifiche {
   /** null svuota la data. */
   entro?: string | null;
   nota?: string;
+}
+
+/** Quello che Claude ha capito di un racconto: riempie il modulo, non viene salvato da solo. */
+export interface Bozza {
+  persona: string;
+  /** Id delle schede possibili, la più probabile per prima. */
+  schede: string[];
+  contatto: string | null;
+  stato: Stato | null;
+  prossimoPasso: string | null;
+  entro: string | null;
+  nota: string;
 }

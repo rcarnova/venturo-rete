@@ -133,7 +133,7 @@ export async function aggiornaScheda({ id, firma, ...m }: Modifiche): Promise<vo
 export const oggiInItalia = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" }).format(new Date());
 
-const data = (v: unknown): v is string => {
+export const data = (v: unknown): v is string => {
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const d = new Date(`${v}T00:00:00Z`);
   return !isNaN(d.getTime()) && d.toISOString().startsWith(v);

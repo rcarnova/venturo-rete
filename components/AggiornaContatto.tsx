@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FIRME, MAX_NOTA, MAX_PASSO, STATI, type Firma, type Scheda } from "@/lib/rete-tipi";
+import { FIRME, MAX_NOTA, MAX_PASSO, MAX_RACCONTO, STATI, type Bozza, type Firma, type Scheda } from "@/lib/rete-tipi";
 
 const CHIAVE_FIRMA = "rete-firma";
+const CHIAVE_RACCONTO = "rete-racconto";
 
 const campo =
   "w-full rounded-lg border border-venturo-border bg-venturo-deep px-4 py-3 text-base text-venturo-star placeholder:text-venturo-starDim focus:border-venturo-neon focus:outline-none [color-scheme:dark]";
@@ -20,6 +21,52 @@ export default function AggiornaContatto() {
   const [cerca, setCerca] = useState("");
   const [scelta, setScelta] = useState<Scheda | null>(null);
   const [firma, setFirma] = useState<Firma | null>(null);
+  const [raccontoAttivo, setRaccontoAttivo] = useState(false);
+  const [racconto, setRacconto] = useState("");
+  const [leggo, setLeggo] = useState(false);
+  const [erroreRacconto, setErroreRacconto] = useState("");
+  // Un racconto può parlare di più persone: si controllano e si salvano una alla volta.
+  const [bozze, setBozze] = useState<Bozza[]>([]);
+  const bozza = bozze[0] as Bozza | undefined;
+
+  function scriviRacconto(testo: string) {
+    setRacconto(testo);
+    // Il testo dettato non deve andare perso se la pagina si ricarica o l'accesso scade.
+    sessionStorage.setItem(CHIAVE_RACCONTO, testo);
+  }
+
+  function mostraBozze(nuove: Bozza[]) {
+    setBozze(nuove);
+    setCerca("");
+    const sicura = nuove[0]?.schede.length === 1 ? nuove[0].schede[0] : null;
+    setScelta(schede?.find((s) => s.id === sicura) ?? null);
+  }
+
+  async function leggiRacconto(e: React.FormEvent) {
+    e.preventDefault();
+    setLeggo(true);
+    setErroreRacconto("");
+    setSalvata("");
+    try {
+      const r = await fetch("/api/rete/racconto", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ racconto }),
+      });
+      if (r.status === 401) {
+        window.location.href = "/login?da=/aggiorna";
+        return;
+      }
+      const corpo = await r.json().catch(() => ({}));
+      if (!r.ok) setErroreRacconto(corpo.error ?? "Non sono riuscito a leggere il racconto. Riprova, o compila a mano.");
+      else if (corpo.bozze.length === 0) setErroreRacconto("Non ho capito di chi parli. Aggiungi il nome, o cerca la scheda qui sotto.");
+      else mostraBozze(corpo.bozze);
+    } catch {
+      setErroreRacconto("Connessione interrotta. Il testo è ancora qui: riprova.");
+    } finally {
+      setLeggo(false);
+    }
+  }
 
   async function carica() {
     setErrore("");
@@ -32,6 +79,7 @@ export default function AggiornaContatto() {
       const corpo = await r.json();
       if (!r.ok) throw new Error(corpo.error);
       setSchede(corpo.schede);
+      setRaccontoAttivo(corpo.racconto === true);
     } catch (e) {
       setErrore(e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError) ? e.message : "Non riesco a leggere la Rete. Controlla la connessione.");
     }
@@ -40,6 +88,7 @@ export default function AggiornaContatto() {
   useEffect(() => {
     const ricordata = localStorage.getItem(CHIAVE_FIRMA);
     setFirma(FIRME.find((f) => f === ricordata) ?? null);
+    setRacconto(sessionStorage.getItem(CHIAVE_RACCONTO) ?? "");
     carica();
   }, []);
 
@@ -55,36 +104,93 @@ export default function AggiornaContatto() {
       .slice(0, 12);
   }, [schede, cerca]);
 
+  const conferma = salvata && (
+    <p role="status" className="mb-5 rounded-lg border border-venturo-neon px-4 py-3">
+      Scheda di {salvata} aggiornata.
+    </p>
+  );
+
   if (scelta) {
     return (
-      <Modulo
-        key={scelta.id}
-        scheda={scelta}
-        firma={firma}
-        onFirma={(f) => {
-          setFirma(f);
-          localStorage.setItem(CHIAVE_FIRMA, f);
-        }}
-        onIndietro={() => setScelta(null)}
-        onSalvata={() => {
-          setSalvata(scelta.nome);
-          setScelta(null);
-          setCerca("");
-          carica();
-        }}
-      />
+      <>
+        {conferma}
+        <Modulo
+          key={`${scelta.id}-${bozze.length}`}
+          scheda={scelta}
+          bozza={bozza}
+          firma={firma}
+          onFirma={(f) => {
+            setFirma(f);
+            localStorage.setItem(CHIAVE_FIRMA, f);
+          }}
+          onIndietro={() => setScelta(null)}
+          onSalvata={() => {
+            setSalvata(scelta.nome);
+            if (bozza) scriviRacconto("");
+            mostraBozze(bozze.slice(1));
+            carica();
+          }}
+        />
+      </>
     );
   }
 
+  const possibili = bozza && !cerca.trim() ? schede?.filter((s) => bozza.schede.includes(s.id)) ?? [] : trovate;
+
   return (
     <div>
-      {salvata && (
-        <p role="status" className="mb-5 rounded-lg border border-venturo-neon px-4 py-3">
-          Scheda di {salvata} aggiornata.
-        </p>
+      {conferma}
+      {bozza ? (
+        <div className="mb-6">
+          <button
+            type="button"
+            onClick={() => mostraBozze(bozze.slice(1))}
+            className="mb-4 py-2 text-sm text-venturo-starDim underline underline-offset-4"
+          >
+            {bozze.length > 1 || !racconto ? "Salta questa persona" : "Torna al racconto"}
+          </button>
+          <h2 className="text-xl font-semibold">Chi è {bozza.persona}?</h2>
+          <p className="mt-1 text-sm text-venturo-starDim">
+            {bozza.schede.length > 0
+              ? "Scegli qui sotto la scheda giusta, o cercane un'altra. Quello che hai raccontato resta."
+              : "Non trovo la scheda. Cercala qui sotto: quello che hai raccontato resta."}
+          </p>
+        </div>
+      ) : (
+        raccontoAttivo && (
+          <form onSubmit={leggiRacconto} className="mb-8 border-b border-venturo-border pb-8">
+            <label htmlFor="racconto" className="mb-3 block text-lg">
+              Racconta com&apos;è andata
+            </label>
+            <textarea
+              id="racconto"
+              rows={5}
+              maxLength={MAX_RACCONTO}
+              placeholder="Tocca il microfono della tastiera e di' chi hai sentito, cosa vi siete detti e cosa farai."
+              aria-describedby="racconto-nota"
+              value={racconto}
+              onChange={(e) => scriviRacconto(e.target.value)}
+              className={campo}
+            />
+            <p id="racconto-nota" className="mt-2 text-sm text-venturo-starDim">
+              Claude legge il testo e l&apos;elenco dei contatti, poi compila la scheda. Prima di salvare la controlli tu.
+            </p>
+            {erroreRacconto && (
+              <p role="alert" className="mt-4 rounded-lg border border-cluster-welfare px-4 py-3">
+                {erroreRacconto}
+              </p>
+            )}
+            <button
+              disabled={leggo || !racconto.trim()}
+              className="mt-4 w-full rounded-lg bg-venturo-neon px-4 py-4 font-semibold text-venturo-ink disabled:opacity-50"
+            >
+              {leggo ? "Leggo, qualche secondo…" : "Compila la scheda"}
+            </button>
+          </form>
+        )
       )}
       <label htmlFor="cerca" className="mb-3 block text-lg">
-        Chi hai sentito?
+        {bozza ? "Cerca tra tutti i contatti" : raccontoAttivo ? "Oppure cerca e compila a mano" : "Chi hai sentito?"}
       </label>
       <input
         id="cerca"
@@ -114,7 +220,7 @@ export default function AggiornaContatto() {
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-venturo-border">
-          {trovate.map((s) => (
+          {possibili.map((s) => (
             <li key={s.id}>
               <button onClick={() => setScelta(s)} className="w-full py-3 text-left">
                 <span className="block">{s.nome}</span>
@@ -130,18 +236,20 @@ export default function AggiornaContatto() {
 
 interface ModuloProps {
   scheda: Scheda;
+  bozza?: Bozza;
   firma: Firma | null;
   onFirma: (f: Firma) => void;
   onIndietro: () => void;
   onSalvata: () => void;
 }
 
-function Modulo({ scheda, firma, onFirma, onIndietro, onSalvata }: ModuloProps) {
-  const [nota, setNota] = useState("");
-  const [contatto, setContatto] = useState(oggi());
-  const [stato, setStato] = useState(scheda.stato ?? "");
-  const [passo, setPasso] = useState(scheda.prossimoPasso);
-  const [entro, setEntro] = useState(scheda.entro ?? "");
+function Modulo({ scheda, bozza, firma, onFirma, onIndietro, onSalvata }: ModuloProps) {
+  const [nota, setNota] = useState(bozza?.nota ?? "");
+  const [contatto, setContatto] = useState(bozza ? bozza.contatto ?? "" : oggi());
+  const [stato, setStato] = useState(bozza?.stato ?? scheda.stato ?? "");
+  const [passo, setPasso] = useState(bozza?.prossimoPasso ?? scheda.prossimoPasso);
+  // La vecchia scadenza non vale per un prossimo passo nuovo.
+  const [entro, setEntro] = useState(bozza?.entro ?? (bozza?.prossimoPasso ? "" : scheda.entro ?? ""));
   const [invio, setInvio] = useState(false);
   const [errore, setErrore] = useState("");
   const titolo = useRef<HTMLHeadingElement>(null);
@@ -248,12 +356,14 @@ function Modulo({ scheda, firma, onFirma, onIndietro, onSalvata }: ModuloProps) 
             onChange={(e) => setPasso(e.target.value)}
             className={campo}
           />
+          {bozza && scheda.prossimoPasso && passo !== scheda.prossimoPasso && <p className="mt-2 text-sm text-venturo-starDim">Ora su Notion: {scheda.prossimoPasso}</p>}
         </div>
         <div>
           <label htmlFor="entro" className={etichetta}>
             Entro quando
           </label>
           <input id="entro" type="date" value={entro} onChange={(e) => setEntro(e.target.value)} className={campo} />
+          {bozza && scheda.entro && entro !== scheda.entro && <p className="mt-2 text-sm text-venturo-starDim">Ora su Notion: {inItaliano(scheda.entro)}</p>}
         </div>
         <div>
           <label htmlFor="stato" className={etichetta}>
@@ -265,6 +375,7 @@ function Modulo({ scheda, firma, onFirma, onIndietro, onSalvata }: ModuloProps) 
               <option key={s}>{s}</option>
             ))}
           </select>
+          {bozza && scheda.stato && stato !== scheda.stato && <p className="mt-2 text-sm text-venturo-starDim">Ora su Notion: {scheda.stato}</p>}
         </div>
         <fieldset>
           <legend className={etichetta}>Chi scrive</legend>

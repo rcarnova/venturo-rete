@@ -103,6 +103,7 @@ Il rebuild automatico parte a ogni push. La cache lato server dura `NOTION_CACHE
 
 `/aggiorna` è una pagina pensata per il telefono: si cerca un contatto, si scrive (o si detta) una nota e si salva su Notion. Aggiorna Ultimo Contatto, Stato Lavorazione, Next Action, Data Next Action e aggiunge una riga datata e firmata a Note Relazione. Tocca solo i campi modificati e non crea schede.
 
+- Con `ANTHROPIC_API_KEY` compare "Racconta com'è andata": si detta un racconto libero e Claude riconosce la persona e riempie il modulo, da controllare prima di salvare. A Claude vanno il racconto e l'elenco di nomi, aziende e stati. Senza chiave il campo non compare e la compilazione a mano funziona come sempre.
 - L'integrazione Notion deve avere il permesso di aggiornare i contenuti, non solo di leggerli.
 - In produzione l'app resta chiusa finché `BASIC_AUTH_USER` e `BASIC_AUTH_PASSWORD` non sono compilate.
 
