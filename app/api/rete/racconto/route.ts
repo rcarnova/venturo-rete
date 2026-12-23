@@ -23,8 +23,8 @@ export async function POST(request: Request) {
   try {
     return NextResponse.json({ bozze: await interpretaRacconto(racconto.trim(), await leggiSchede()) });
   } catch (error: any) {
-    // Solo tipo e codice: nei log non devono finire i testi sui contatti.
-    console.error("Errore racconto:", error?.name, error?.status ?? error?.code);
+    // Solo tipo, codice e motivo del rifiuto dell'API: nei log non devono finire i testi sui contatti.
+    console.error("Errore racconto:", error?.name, error?.status ?? error?.code, error?.error?.error?.message ?? "");
     if (error?.status === 401 || error?.status === 403) {
       return rispondi("La chiave Claude non è valida: va controllata su Vercel. Intanto puoi compilare a mano.", 502);
     }
