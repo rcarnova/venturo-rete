@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useMicrofono } from "@/lib/useMicrofono";
 import { FIRME, MAX_NOTA, MAX_PASSO, MAX_RACCONTO, STATI, type Bozza, type Firma, type Scheda } from "@/lib/rete-tipi";
 
 const CHIAVE_FIRMA = "rete-firma";
@@ -35,6 +36,8 @@ export default function AggiornaContatto() {
     sessionStorage.setItem(CHIAVE_RACCONTO, testo);
   }
 
+  const microfono = useMicrofono((testo) => scriviRacconto(testo.slice(0, MAX_RACCONTO)));
+
   function mostraBozze(nuove: Bozza[]) {
     setBozze(nuove);
     setCerca("");
@@ -44,6 +47,7 @@ export default function AggiornaContatto() {
 
   async function leggiRacconto(e: React.FormEvent) {
     e.preventDefault();
+    microfono.chiudi();
     setLeggo(true);
     setErroreRacconto("");
     setSalvata("");
@@ -166,14 +170,47 @@ export default function AggiornaContatto() {
               id="racconto"
               rows={5}
               maxLength={MAX_RACCONTO}
-              placeholder="Tocca il microfono della tastiera e di' chi hai sentito, cosa vi siete detti e cosa farai."
+              placeholder={`${microfono.disponibile ? "Tocca Parla" : "Tocca il microfono della tastiera"} e di' chi hai sentito, cosa vi siete detti e cosa farai.`}
+              readOnly={microfono.ascolto}
               aria-describedby="racconto-nota"
               value={racconto}
               onChange={(e) => scriviRacconto(e.target.value)}
               className={campo}
             />
-            <p id="racconto-nota" className="mt-2 text-sm text-venturo-starDim">
+            {microfono.disponibile && (
+              <button
+                type="button"
+                disabled={leggo}
+                onClick={() => {
+                  setErroreRacconto("");
+                  if (microfono.ascolto) microfono.ferma();
+                  else microfono.parla(racconto);
+                }}
+                className={`mt-3 flex w-full items-center justify-center gap-3 rounded-lg border px-4 py-4 font-semibold disabled:opacity-50 ${
+                  microfono.ascolto ? "border-venturo-neon text-venturo-neon" : "border-venturo-border"
+                }`}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  className={`h-5 w-5 ${microfono.ascolto ? "motion-safe:animate-pulse" : ""}`}
+                >
+                  <rect x="9" y="2" width="6" height="12" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v4" />
+                </svg>
+                {microfono.ascolto ? "Ti ascolto, tocca per finire" : "Parla"}
+              </button>
+            )}
+            <p role="status" className={microfono.avviso ? "mt-3 text-sm" : "sr-only"}>
+              {microfono.avviso}
+            </p>
+            <p id="racconto-nota" className="mt-3 text-sm text-venturo-starDim">
               Claude legge il testo e l&apos;elenco dei contatti, poi compila la scheda. Prima di salvare la controlli tu.
+              {microfono.disponibile && " Con Parla, la voce la trascrive il browser: Apple su Safari, Google su Chrome."}
             </p>
             {erroreRacconto && (
               <p role="alert" className="mt-4 rounded-lg border border-cluster-welfare px-4 py-3">
