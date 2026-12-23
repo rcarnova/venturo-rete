@@ -4,7 +4,13 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const user = process.env.BASIC_AUTH_USER;
   const password = process.env.BASIC_AUTH_PASSWORD;
-  if (!user || !password) return NextResponse.next();
+  if (!user || !password) {
+    // In produzione la mappa contiene dati personali: senza credenziali configurate resta chiusa.
+    if (process.env.VERCEL_ENV !== "production") return NextResponse.next();
+    return new NextResponse("Accesso chiuso: imposta BASIC_AUTH_USER e BASIC_AUTH_PASSWORD su Vercel", {
+      status: 503,
+    });
+  }
 
   const authHeader = request.headers.get("authorization");
   if (authHeader) {
@@ -23,5 +29,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next|favicon.ico).*)"],
+  // Icona e manifest non contengono dati: il telefono li legge senza credenziali.
+  matcher: ["/((?!_next|favicon.ico|icona.png|manifest.webmanifest).*)"],
 };

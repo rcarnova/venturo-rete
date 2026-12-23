@@ -1,0 +1,9 @@
+{
+  "name": "Rete Venturo",
+  "short_name": "Rete",
+  "start_url": "/aggiorna",
+  "display": "standalone",
+  "background_color": "#0A0E1A",
+  "theme_color": "#0A0E1A",
+  "icons": [{ "src": "/icona.png", "sizes": "512x512", "type": "image/png" }]
+}

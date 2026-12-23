@@ -12,6 +12,12 @@ export default function Page() {
             Rete <span className="text-venturo-neon">Venturo</span>
           </h1>
         </div>
+        <a
+          href="/aggiorna"
+          className="rounded-full bg-venturo-neon px-4 py-2 text-sm font-semibold text-venturo-ink md:order-last"
+        >
+          Aggiorna un contatto
+        </a>
         <div className="font-mono text-[10px] tracking-wider2 uppercase text-venturo-starDim text-right hidden md:block">
           La cultura non comunicata<br />è un rischio di business
         </div>

@@ -2,7 +2,7 @@
 
 Mappa stellare dei contatti che alimentano la rete di Venturo. Una web app Next.js che legge il database Notion "🪐 Rete Venturo" e visualizza i contatti come costellazioni raggruppate per cluster, con la posizione di ogni stella derivata da uno score di importanza relazionale.
 
-L'app è read-only: ogni stella espone un pannello con i dati della scheda Notion e un pulsante "Apri in Notion" per le modifiche.
+La mappa è read-only: ogni stella espone un pannello con i dati della scheda Notion e un pulsante "Apri in Notion" per le modifiche.
 
 ## Cosa codifica la mappa
 
@@ -98,6 +98,13 @@ Il rebuild automatico parte a ogni push. La cache lato server dura `NOTION_CACHE
 - Se sospetti che il token Notion sia stato esposto (commit accidentale, condivisione in chat), vai immediatamente su https://www.notion.so/profile/integrations, rigenera il token e aggiorna `.env.local` e le env vars di Vercel.
 - L'integration ha accesso solo ai database che le hai esplicitamente condiviso. Mantieni il principio del minimo privilegio: l'integration di questa app dovrebbe avere accesso solo a "Rete Venturo", non a tutto il workspace.
 - La basic auth via middleware è sufficiente per uso personale ma non è enterprise-grade. Per condividere con persone esterne valutare NextAuth con provider Google.
+
+## Aggiornare un contatto
+
+`/aggiorna` è una pagina pensata per il telefono: si cerca un contatto, si scrive (o si detta) una nota e si salva su Notion. Aggiorna Ultimo Contatto, Stato Lavorazione, Next Action, Data Next Action e aggiunge una riga datata e firmata a Note Relazione. Tocca solo i campi modificati e non crea schede.
+
+- L'integrazione Notion deve avere il permesso di aggiornare i contenuti, non solo di leggerli.
+- In produzione l'app resta chiusa finché `BASIC_AUTH_USER` e `BASIC_AUTH_PASSWORD` non sono compilate.
 
 ## Struttura del progetto
 
