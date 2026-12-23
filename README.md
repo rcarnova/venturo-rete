@@ -55,7 +55,7 @@ NOTION_TOKEN=secret_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 NOTION_DATABASE_ID=32bb7da5ae7a804baa0de572fffcb03a
 ```
 
-Opzionale, per proteggere con basic auth in produzione:
+Utente e password della pagina di accesso (obbligatori in produzione):
 
 ```
 BASIC_AUTH_USER=venturo
@@ -87,7 +87,7 @@ In alternativa, puoi convertirlo a tipo Date in Notion e modificare `lib/notion.
 
 1. Crea un repository GitHub privato e fai push del progetto.
 2. Su Vercel, importa il repo.
-3. In **Settings → Environment Variables** aggiungi `NOTION_TOKEN`, `NOTION_DATABASE_ID`, e opzionalmente `BASIC_AUTH_USER` e `BASIC_AUTH_PASSWORD`.
+3. In **Settings → Environment Variables** aggiungi `NOTION_TOKEN`, `NOTION_DATABASE_ID`, `BASIC_AUTH_USER` e `BASIC_AUTH_PASSWORD`.
 4. Deploy.
 
 Il rebuild automatico parte a ogni push. La cache lato server dura `NOTION_CACHE_TTL` secondi (default 300). Per forzare un refresh dal browser, usa il pulsante `↻ refresh` in alto a destra.
@@ -97,7 +97,7 @@ Il rebuild automatico parte a ogni push. La cache lato server dura `NOTION_CACHE
 - `.env.local` è in `.gitignore`. Non committarlo mai.
 - Se sospetti che il token Notion sia stato esposto (commit accidentale, condivisione in chat), vai immediatamente su https://www.notion.so/profile/integrations, rigenera il token e aggiorna `.env.local` e le env vars di Vercel.
 - L'integration ha accesso solo ai database che le hai esplicitamente condiviso. Mantieni il principio del minimo privilegio: l'integration di questa app dovrebbe avere accesso solo a "Rete Venturo", non a tutto il workspace.
-- La basic auth via middleware è sufficiente per uso personale ma non è enterprise-grade. Per condividere con persone esterne valutare NextAuth con provider Google.
+- L'accesso passa da `/login`: utente e password condivisi, sessione di 90 giorni in un cookie firmato. Cambiare la password chiude tutte le sessioni. Per dare accesso a persone esterne valutare account individuali.
 
 ## Aggiornare un contatto
 
@@ -126,7 +126,7 @@ venturo-rete/
 │   ├── notion.ts               Client Notion + cache + mapping
 │   ├── scoring.ts              Formula di importanza
 │   └── geometry.ts             Posizionamento stelle nei settori
-├── middleware.ts               Basic auth opzionale
+├── middleware.ts               Controllo della sessione
 ├── tailwind.config.ts          Palette Venturo
 └── README.md
 ```

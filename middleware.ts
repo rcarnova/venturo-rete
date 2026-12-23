@@ -1,34 +1,28 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { accessoConfigurato, COOKIE, sessioneValida } from "@/lib/sessione";
 
-export function middleware(request: NextRequest) {
-  const user = process.env.BASIC_AUTH_USER;
-  const password = process.env.BASIC_AUTH_PASSWORD;
-  if (!user || !password) {
-    // In produzione la mappa contiene dati personali: senza credenziali configurate resta chiusa.
+export async function middleware(request: NextRequest) {
+  if (!accessoConfigurato()) {
+    // In produzione l'app contiene dati personali: senza credenziali configurate resta chiusa.
     if (process.env.VERCEL_ENV !== "production") return NextResponse.next();
     return new NextResponse("Accesso chiuso: imposta BASIC_AUTH_USER e BASIC_AUTH_PASSWORD su Vercel", {
       status: 503,
     });
   }
 
-  const authHeader = request.headers.get("authorization");
-  if (authHeader) {
-    const encoded = authHeader.split(" ")[1] ?? "";
-    const decoded = Buffer.from(encoded, "base64").toString();
-    const [u, p] = decoded.split(":");
-    if (u === user && p === password) {
-      return NextResponse.next();
-    }
-  }
+  if (await sessioneValida(request.cookies.get(COOKIE)?.value)) return NextResponse.next();
 
-  return new NextResponse("Autenticazione richiesta", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Venturo Rete"' },
-  });
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Accesso scaduto: entra di nuovo." }, { status: 401 });
+  }
+  const login = new URL("/login", request.url);
+  if (pathname !== "/") login.searchParams.set("da", pathname);
+  return NextResponse.redirect(login);
 }
 
 export const config = {
-  // Icona e manifest non contengono dati: il telefono li legge senza credenziali.
-  matcher: ["/((?!_next|favicon.ico|icona.png|manifest.webmanifest).*)"],
+  // Icona, manifest e login non contengono dati e servono prima dell'accesso.
+  matcher: ["/((?!_next/|favicon.ico$|icona.png$|manifest.webmanifest$|login$|api/login$).*)"],
 };

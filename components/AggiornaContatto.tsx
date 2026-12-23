@@ -25,6 +25,10 @@ export default function AggiornaContatto() {
     setErrore("");
     try {
       const r = await fetch("/api/rete", { cache: "no-store" });
+      if (r.status === 401) {
+        window.location.href = "/login?da=/aggiorna";
+        return;
+      }
       const corpo = await r.json();
       if (!r.ok) throw new Error(corpo.error);
       setSchede(corpo.schede);
