@@ -1,0 +1,79 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import { STATI, type Scheda } from "./rete";
+
+const Risposta = z.object({
+  aggiornamenti: z.array(
+    z.object({
+      persona: z.string().describe("Il nome della persona come scritto nel messaggio"),
+      schede: z
+        .array(z.number().int())
+        .describe("Numeri delle schede che possono corrispondere, la più probabile per prima. Vuoto se nessuna."),
+      data_contatto: z
+        .string()
+        .nullable()
+        .describe("YYYY-MM-DD del contatto avvenuto, null se non c'è stato un contatto"),
+      stato: z.enum(STATI).nullable(),
+      prossimo_passo: z.string().nullable(),
+      data_prossimo_passo: z.string().nullable().describe("YYYY-MM-DD, solo se il messaggio indica una data"),
+      nota: z.string().nullable(),
+    })
+  ),
+});
+
+export type Aggiornamento = z.infer<typeof Risposta>["aggiornamenti"][number];
+
+const ISTRUZIONI = `Trasformi i messaggi veloci dei soci di Venturo, scritti dopo una call o un incontro, in aggiornamenti per le schede della loro rete di contatti. Un socio rivede ogni aggiornamento prima che venga salvato.
+
+Crea un aggiornamento per ogni persona della rete di cui il messaggio dà notizie. Se il messaggio non riguarda nessun contatto, restituisci una lista vuota.
+
+Scheda: cerca nell'elenco per nome e azienda, tollerando errori di battitura, nomi parziali e soprannomi. Se il messaggio indica chiaramente una sola persona, dai un solo numero. Se più schede sono plausibili (per esempio due persone con lo stesso nome e nessuna azienda citata), dalle tutte, fino a quattro. Se nessuna corrisponde, lascia la lista vuota: non scegliere una scheda vaga.
+
+Data del contatto: il giorno in cui si sono sentiti o visti. Se il contatto è raccontato come appena avvenuto senza una data, è oggi. Un appuntamento futuro non è un contatto avvenuto.
+
+Stato: indicalo solo se il messaggio lo rende chiaro. Se lo stato attuale è "Proposta inviata" o "Opportunità in corso", una semplice call non lo cambia: serve che il messaggio dica che la situazione è cambiata.
+
+Prossimo passo: solo se il messaggio lo dice, in una frase breve. La data solo se è indicata, anche in forma relativa ("giovedì", "tra due settimane"). Con un'indicazione vaga come "dopo l'Epifania" lascia la data vuota e scrivi l'indicazione nel prossimo passo.
+
+Nota: quello che vale la pena ricordare della conversazione, con le parole del socio, sistemando solo refusi e abbreviazioni. Non aggiungere interpretazioni, giudizi o dettagli che non ha scritto. Non ripetere il prossimo passo.`;
+
+export async function interpreta(
+  messaggio: string,
+  proposta: string | null,
+  schede: Scheda[],
+  autore: string,
+  oggi: string
+): Promise<Aggiornamento[]> {
+  const giorno = new Intl.DateTimeFormat("it-IT", { weekday: "long", timeZone: "UTC" }).format(
+    new Date(`${oggi}T12:00:00Z`)
+  );
+  const elenco = schede
+    .map((s, i) => `${i + 1}. ${s.nome} | ${s.azienda || "-"} | ${s.stato ?? "-"}`)
+    .join("\n");
+
+  const client = new Anthropic({ timeout: 40_000, maxRetries: 0 });
+  const risposta = await client.beta.messages.parse({
+    model: "claude-opus-5-6",
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: betaZodOutputFormat(Risposta) },
+    system: `${ISTRUZIONI}\n\nSchede della rete (numero. nome | azienda | stato attuale):\n${elenco}`,
+    messages: [
+      {
+        role: "user",
+        content:
+          `Oggi è ${giorno} ${oggi}. Scrive ${autore}.\n\n` +
+          (proposta
+            ? `Il socio sta correggendo questa proposta. Restituisci l'aggiornamento completo, con la correzione applicata e il resto invariato:\n<proposta>\n${proposta}\n</proposta>\n\n`
+            : "") +
+          `<messaggio>\n${messaggio}\n</messaggio>`,
+      },
+    ],
+  });
+  if (risposta.stop_reason !== "end_turn" || !risposta.parsed_output) {
+    throw new Error(`Risposta di Claude non utilizzabile: ${risposta.stop_reason}`);
+  }
+  return risposta.parsed_output.aggiornamenti;
+}

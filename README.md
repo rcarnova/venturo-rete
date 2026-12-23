@@ -2,7 +2,7 @@
 
 Mappa stellare dei contatti che alimentano la rete di Venturo. Una web app Next.js che legge il database Notion "🪐 Rete Venturo" e visualizza i contatti come costellazioni raggruppate per cluster, con la posizione di ogni stella derivata da uno score di importanza relazionale.
 
-L'app è read-only: ogni stella espone un pannello con i dati della scheda Notion e un pulsante "Apri in Notion" per le modifiche.
+La mappa è read-only: ogni stella espone un pannello con i dati della scheda Notion e un pulsante "Apri in Notion" per le modifiche.
 
 ## Cosa codifica la mappa
 
@@ -98,6 +98,15 @@ Il rebuild automatico parte a ogni push. La cache lato server dura `NOTION_CACHE
 - Se sospetti che il token Notion sia stato esposto (commit accidentale, condivisione in chat), vai immediatamente su https://www.notion.so/profile/integrations, rigenera il token e aggiorna `.env.local` e le env vars di Vercel.
 - L'integration ha accesso solo ai database che le hai esplicitamente condiviso. Mantieni il principio del minimo privilegio: l'integration di questa app dovrebbe avere accesso solo a "Rete Venturo", non a tutto il workspace.
 - La basic auth via middleware è sufficiente per uso personale ma non è enterprise-grade. Per condividere con persone esterne valutare NextAuth con provider Google.
+
+## Bot Telegram
+
+`/api/telegram` riceve i messaggi di un bot Telegram: due righe dopo una call, il bot trova la scheda, mostra cosa cambierebbe e scrive su Notion solo dopo la conferma. Aggiorna Ultimo Contatto, Stato Lavorazione, Next Action, Data Next Action e aggiunge una riga a Note Relazione. Non crea schede.
+
+1. Crea il bot con @BotFather e imposta su Vercel `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY`, `BASIC_AUTH_USER` e `BASIC_AUTH_PASSWORD`.
+2. L'integrazione Notion deve avere il permesso di aggiornare i contenuti, non solo di leggerli.
+3. Dopo il deploy apri una volta `/api/telegram/setup`: collega il bot e controlla le chiavi.
+4. Chi scrive al bot senza essere autorizzato riceve il proprio codice: inseriscilo in `TELEGRAM_ALLOWED_USERS` (`codice:Nome`, separati da virgola) e rifai il deploy.
 
 ## Struttura del progetto
 
